@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Cinematic Show - Sound Fixed 35%</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script src="https://unpkg.com/aframe-extras@7.0.0/dist/aframe-extras.min.js"></script>
+
+    <script>
+   
+      //SCRIPT: Bone Attach (ระบบติดสิ่งของกับกระดูก)
+
+      AFRAME.registerComponent('bone-attach', {
+        schema: {
+          target: {type: 'selector'},
+          bone: {type: 'string'},
+          offset: {type: 'vec3', default: {x: 0, y: 0, z: 0}},
+          rotation: {type: 'vec3', default: {x: 0, y: 0, z: 0}}
+        },
+        init: function () {
+          this.el.object3D.visible = false; 
+          const modelEl = this.data.target;
+          
+          modelEl.addEventListener('model-loaded', () => {
+            const mesh = modelEl.getObject3D('mesh');
+            let foundBone = null;
+
+            console.log("กำลังสแกนหากระดูกของ " + modelEl.id + "...");
+
+            mesh.traverse((node) => {
+              if (node.isBone) {
+                 if (node.name.includes(this.data.bone)) {
+                    foundBone = node;
+                    console.log("✅ เจอแล้ว! เชื่อมกับกระดูก: " + node.name);
+                 }
+              }
+            });
+
+            if (foundBone) {
+              foundBone.add(this.el.object3D);
+              
+              this.el.object3D.position.set(
+                this.data.offset.x, 
+                this.data.offset.y, 
+                this.data.offset.z
+              );
+              
+              this.el.object3D.rotation.set(
+                THREE.MathUtils.degToRad(this.data.rotation.x),
+                THREE.MathUtils.degToRad(this.data.rotation.y),
+                THREE.MathUtils.degToRad(this.data.rotation.z)
+              );
+
+              this.el.object3D.visible = true;
+            } else {
+              console.error("❌ ไม่เจอกระดูกชื่อที่มีคำว่า: " + this.data.bone);
+            }
+          });
+        }
+      });
+
+      //SCRIPT: Play Sound on Click (ระบบเล่นเพลงเมื่อคลิก)
+      
+      AFRAME.registerComponent('play-music-on-click', {
+        init: function () {
+          let playing = false;
+          this.el.addEventListener('click', () => {
+            if (!playing) {
+              const entity = document.querySelector('[sound]');
+              // สั่งเล่นเพลง
+              entity.components.sound.playSound();
+              console.log("Music Started at 35% volume! 🎵");
+              playing = true;
+            }
+          });
+        }
+      });
+    </script>
+  </head>
+  
+  <body onclick="document.querySelector('[sound]').components.sound.playSound()">
+    
+    <a-scene shadow="type: pcfsoft" fog="type: linear; color: #000; near: 8; far: 25" play-music-on-click>
+
+      <a-assets>
+        <a-asset-item id="model-robot" src="https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Models/2.0/BrainStem/glTF-Binary/BrainStem.glb"></a-asset-item>
+        <a-asset-item id="model-walker" src="https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Models/2.0/CesiumMan/glTF-Binary/CesiumMan.glb"></a-asset-item>
+        
+        <a-mixin id="head" geometry="primitive: sphere; radius: 0.25" material="color: #111; roughness: 1"></a-mixin>
+        <a-mixin id="body" geometry="primitive: cylinder; radius: 0.45; height: 0.8" material="color: #050505; roughness: 1"></a-mixin>
+
+        <audio id="bgm" src="Hawaiian Roller Coaster Ride From _Lilo  Stitch_.mp3" preload="auto"></audio>
+      </a-assets>
+
+      <a-entity sound="src: #bgm; autoplay: false; loop: true; volume: 0.35"></a-entity>
+
+      <a-sky color="#000"></a-sky>
+      <a-plane position="0 0 -5" rotation="-90 0 0" width="40" height="40" color="#1a0000" material="roughness: 1"></a-plane>
+
+      <a-box position="0 1 -12" width="12" height="2" depth="8" color="#111"></a-box>
+      <a-plane position="0 2.01 -10" rotation="-90 0 0" width="12" height="6" color="#aa55aa" material="roughness: 0.2"></a-plane>
+      <a-plane position="0 5 -14" width="14" height="8" color="#000"></a-plane>
+      <a-text value="TALENT SHOW 2026" position="0 7 -13.5" align="center" color="#FFD700" scale="3 3 3" font="exo2bold"></a-text>
+
+      <a-entity position="0 0 -5" rotation="0 180 0">
+        
+        <a-entity id="hero-model" 
+                  gltf-model="#model-walker" 
+                  scale="1.8 1.8 1.8" 
+                  position="0 -0.5 0" 
+                  animation-mixer="timeScale: 0.5" 
+                  shadow="cast: true">
+        </a-entity>
+        
+        <a-entity bone-attach="target: #hero-model; bone: arm_joint_R; offset: 0.1 -0 0; rotation: 0 0 -90">
+            <a-entity scale="0.25 0.25 0.25">
+                <a-cone color="#F5F5DC" height="0.8" radius-bottom="0.05" radius-top="0.3"></a-cone>
+                <a-sphere color="#FF0000" radius="0.15" position="0 0.4 0"></a-sphere>
+                <a-sphere color="#FF69B4" radius="0.12" position="0.1 0.35 0.1"></a-sphere>
+                <a-sphere color="#FF1493" radius="0.12" position="-0.1 0.35 0.1"></a-sphere>
+                <a-sphere color="#FF1493" radius="0.12" position="-0.1 0.35 0.1"></a-sphere>
+            </a-entity>
+        </a-entity>
+
+        <a-light type="spot" color="#00ffff" intensity="4" distance="10" angle="25" penumbra="0.5"
+                 position="2 4 2" target="#hero-target"></a-light>
+        <a-entity id="hero-target" position="0 0.5 0"></a-entity>
+
+      </a-entity>
+
+      <a-entity position="0 0 0">
+        <a-entity position="-3 0 -5"><a-entity mixin="body" position="0 0.4 0"></a-entity><a-entity mixin="head" position="0 1 0"></a-entity></a-entity>
+        <a-entity position="-1.5 0 -5"><a-entity mixin="body" position="0 0.4 0"></a-entity><a-entity mixin="head" position="0 1 0"></a-entity></a-entity>
+        <a-entity position="1.5 0 -5"><a-entity mixin="body" position="0 0.4 0"></a-entity><a-entity mixin="head" position="0 1 0"></a-entity></a-entity>
+        <a-entity position="3 0 -5"><a-entity mixin="body" position="0 0.4 0"></a-entity><a-entity mixin="head" position="0 1 0"></a-entity></a-entity>
+        
+        <a-entity position="-2.2 0 -3.5"><a-entity mixin="body" position="0 0.4 0"></a-entity><a-entity mixin="head" position="0 1 0"></a-entity></a-entity>
+        <a-entity position="0.8 0 -3.5"><a-entity mixin="body" position="0 0.4 0"></a-entity><a-entity mixin="head" position="0 1 0"></a-entity></a-entity>
+        <a-entity position="3.8 0 -3.5"><a-entity mixin="body" position="0 0.4 0"></a-entity><a-entity mixin="head" position="0 1 0"></a-entity></a-entity>
+      </a-entity>
+
+      <a-entity id="performer" position="0 2 -10" rotation="0 -20 0">
+        <a-entity gltf-model="#model-robot" scale="1.8 1.8 1.8" shadow="cast: true" animation-mixer></a-entity>
+      </a-entity>
+
+      <a-light type="ambient" color="#222" intensity="0.3"></a-light>
+      <a-light type="spot" color="#fff" intensity="2.5" angle="25" penumbra="0.5" position="0 10 -5" target="#performer" cast-shadow="true"></a-light>
+      <a-light type="spot" color="#ff00ff" intensity="1.5" angle="40" penumbra="1" position="-5 10 -5" target="#performer"></a-light>
+
+      <a-camera position="0 1.7 1.5" fov="50"></a-camera>
+
+    </a-scene>
+  </body>
+</html>
